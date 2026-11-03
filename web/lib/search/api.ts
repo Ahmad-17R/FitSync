@@ -7,7 +7,19 @@
 
 import { config } from '@/lib/config';
 
-export type SearchModel = 'boolean' | 'bim' | 'bim_feedback' | 'bm25' | 'bm25f';
+export type SearchModel =
+  | 'boolean'
+  | 'bim'
+  | 'bim_feedback'
+  | 'bm25'
+  | 'bm25f'
+  | 'fuzzy'
+  | 'extended_boolean'
+  | 'gvsm'
+  | 'lsi';
+
+/** guides: the 30 hand-written pose guides. kb: the 107-pose knowledge base CSV. */
+export type Corpus = 'guides' | 'kb';
 
 export const MODEL_LABELS: Record<SearchModel, string> = {
   boolean: 'Boolean',
@@ -15,6 +27,10 @@ export const MODEL_LABELS: Record<SearchModel, string> = {
   bim_feedback: 'BIM + feedback',
   bm25: 'BM25',
   bm25f: 'BM25F',
+  fuzzy: 'Fuzzy',
+  extended_boolean: 'Extended Boolean',
+  gvsm: 'GVSM',
+  lsi: 'LSI',
 };
 
 /** One line of plain language per model, shown under the switch. */
@@ -29,6 +45,13 @@ export const MODEL_BLURBS: Record<SearchModel, string> = {
     'BIM’s rarity, plus: more mentions help but with diminishing returns, and long guides get a handicap.',
   bm25f:
     'BM25 where a word in the pose’s name or its mistakes counts more than the same word in a caution.',
+  fuzzy: 'Scores each guide by how strongly it matches your query — partial matches included',
+  extended_boolean:
+    'Set-based search with AND, OR, NOT operators and precise include/exclude control',
+  gvsm:
+    'Each word becomes a concept vector learned from which words appear together; a guide is the weighted sum of its words’ vectors, compared to the query by cosine.',
+  lsi:
+    'SVD squeezes the guides into 50 hidden concepts; the query is projected into the same space, so a guide can match without sharing a single word.',
 };
 
 export interface GuideSummary {
@@ -54,6 +77,12 @@ export interface TermEvidence {
   u?: number;
   fields?: Record<string, number>;
   weighted_tf?: number;
+  /** Fuzzy: μ, the guide's degree of membership for this word (0–1). */
+  membership?: number;
+  /** Fuzzy and extended Boolean: the word sits under a NOT. */
+  negated?: boolean;
+  /** Extended Boolean: the guide contains the word (in its field, if scoped). */
+  matched?: boolean;
 }
 
 export interface SearchHit {
@@ -65,6 +94,7 @@ export interface SearchHit {
 
 export interface SearchResponse {
   model: SearchModel;
+  corpus: Corpus;
   query: string;
   expression: string | null;
   terms: string[];
@@ -113,6 +143,70 @@ export interface BenchmarkResponse {
     boolean_set: { precision: number; recall: number; f1: number; retrieved: number };
   }[];
   summary: Record<string, Record<MetricKey, number>>;
+  classification: ClassificationResult;
+}
+
+/** Retrieval as binary classification over every guide (server: classification_evaluate). */
+export interface Confusion {
+  tp: number;
+  fp: number;
+  fn: number;
+  tn: number;
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1: number;
+}
+
+export type ClassificationModel = 'Fuzzy' | 'Extended Boolean';
+export type ClassificationMetric = 'accuracy' | 'precision' | 'recall' | 'f1';
+
+export interface ClassificationResult {
+  /** Fuzzy retrieves a guide when its membership is at least this. */
+  alpha: number;
+  n_docs: number;
+  n_queries: number;
+  queries: {
+    id: string;
+    query: string;
+    source: string;
+    relevant: string[];
+    models: Record<ClassificationModel, Confusion & { retrieved: string[] }>;
+  }[];
+  summary: Record<ClassificationModel, Record<ClassificationMetric, number>>;
+}
+
+/** Fuzzy, extended Boolean, GVSM and LSI on the knowledge base (server: ir/kb_evaluate.py). */
+export type KBModel = 'Fuzzy' | 'Extended Boolean' | 'GVSM' | 'LSI';
+export type RankedKey = 'P@10' | 'R-precision' | 'MAP';
+
+export interface KBEvaluation {
+  n_docs: number;
+  n_queries: number;
+  /** Latent concepts used by GVSM and LSI. */
+  k: number;
+  fixed_cutoff: number;
+  /** Leave-one-query-out cut-offs: the headline numbers. */
+  summary: Record<KBModel, Record<ClassificationMetric, number>>;
+  fixed_summary: Record<KBModel, Record<ClassificationMetric, number>>;
+  cv_cutoffs: Record<'Fuzzy' | 'GVSM' | 'LSI', { median: number; min: number; max: number }>;
+  ranked: Record<KBModel, Record<RankedKey, number>>;
+  sweep: Record<'Fuzzy' | 'GVSM' | 'LSI', ({ cutoff: number } & Record<ClassificationMetric, number>)[]>;
+  bootstrap: Record<KBModel, { low: number; high: number }>;
+  paired: { a: KBModel; b: KBModel; wins: number; ties: number; losses: number }[];
+  k_sweep: ({ k: number } & Record<'GVSM' | 'LSI', { f1: number; MAP: number }>)[];
+  leakage: {
+    summary: Record<KBModel, Record<ClassificationMetric, number>>;
+    ranked: Record<KBModel, Record<RankedKey, number>>;
+  };
+  queries: {
+    id: string;
+    text: string;
+    boolean: string;
+    rule: Record<string, string[]>;
+    relevant: string[];
+    models: Record<KBModel, Confusion & { retrieved: string[]; cutoff: number | null }>;
+  }[];
 }
 
 async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
@@ -133,11 +227,13 @@ async function get<T>(path: string, params: Record<string, string> = {}): Promis
 }
 
 export const searchApi = {
-  search: (q: string, model: SearchModel) => get<SearchResponse>('', { q, model }),
+  search: (q: string, model: SearchModel, corpus: Corpus = 'guides') =>
+    get<SearchResponse>('', { q, model, corpus }),
   compare: (q: string, boolean?: string) =>
     get<CompareResponse>('/compare', boolean ? { q, boolean } : { q }),
   structured: (q: string) => get<StructuredResponse>('/structured', { q }),
   benchmarks: () => get<BenchmarkResponse>('/benchmarks'),
+  kbBenchmarks: () => get<KBEvaluation>('/benchmarks/kb'),
 };
 
 /**

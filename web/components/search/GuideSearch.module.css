@@ -329,7 +329,8 @@
 
 .compareGrid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Nine models: four across, so names stay readable. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -479,6 +480,56 @@
 .miss {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);
   color: var(--color-neutral-700);
+}
+
+/* ── evaluation: fuzzy vs extended Boolean ──────────────────────────────── */
+
+.evalHeading {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.classBlock {
+  margin-bottom: 44px;
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.classDetails {
+  margin-top: 16px;
+}
+
+.classDetails summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-accent-700);
+}
+
+.queryStart td {
+  border-top: 2px solid var(--color-divider);
+}
+
+.queryCell {
+  white-space: normal !important;
+  min-width: 220px;
+  max-width: 300px;
+  vertical-align: top;
+}
+
+.retrievedCell {
+  white-space: normal !important;
+  min-width: 260px;
+  max-width: 420px;
+}
+
+.querySource {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-neutral-700);
+  white-space: normal;
 }
 
 @media (max-width: 1000px) {

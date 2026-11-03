@@ -18,6 +18,12 @@ RR    1 / rank of the first relevant guide (MRR = mean over queries)
 The Boolean model returns an unordered set, so ranked metrics are not
 meaningful for it: its set precision, recall and F1 are reported separately,
 and its "ranking" is just document-id order.
+
+Fuzzy vs extended Boolean (classification_evaluate)
+---------------------------------------------------
+The two set-style models are also compared as binary classifiers over all 30
+guides, on 12 judged queries: accuracy, precision, recall and F1. A guide is
+retrieved by the fuzzy model when its membership is at least FUZZY_ALPHA.
 """
 
 import argparse
@@ -63,6 +69,49 @@ BENCHMARKS = (
         "Q5", "arms overhead", "arms AND overhead",
         "Live coach: Warrior I emitted 'Arms not raised overhead'",
         frozenset({"upward_salute", "warrior_i", "tree", "chair"}),
+    ),
+)
+
+# Further judged queries, used together with BENCHMARKS for the classification
+# comparison of the fuzzy and extended Boolean models (classification_evaluate).
+# They are kept out of BENCHMARKS so the ranked results reported earlier stay
+# exactly as published.
+EXTRA_BENCHMARKS = (
+    Benchmark(
+        "Q6", "core strength", "core AND strengthen",
+        "User: wants to build core strength",
+        frozenset({"plank", "side_plank", "boat", "warrior_iii"}),
+    ),
+    Benchmark(
+        "Q7", "hip opener", "hip AND opener",
+        "User: tight hips, looking for hip openers",
+        frozenset({"pigeon", "bound_angle", "low_lunge"}),
+    ),
+    Benchmark(
+        "Q8", "calm and relax", "calm OR relax",
+        "User: wants to wind down and relax",
+        frozenset({"corpse", "childs_pose", "easy_pose", "supine_twist"}),
+    ),
+    Benchmark(
+        "Q9", "front knee 90 degrees", "front AND knee AND degrees",
+        "Live coach: Warrior II emitted 'Bend your front knee to about 90 degrees'",
+        frozenset({"warrior_i", "warrior_ii"}),
+    ),
+    Benchmark(
+        "Q10", "lift hips upside down V", "hips AND upside",
+        "Live coach: Downward Dog emitted 'Lift your hips up and back to make an upside-down V'",
+        frozenset({"downward_dog"}),
+    ),
+    Benchmark(
+        "Q11", "keep hips thighs grounded", "hips AND thighs AND grounded",
+        "Live coach: Cobra emitted 'Keep your hips and the tops of your thighs grounded'",
+        frozenset({"cobra"}),
+    ),
+    Benchmark(
+        "Q12", "strengthen ankles", "strengthen AND ankles",
+        "User: wants stronger ankles and legs",
+        frozenset({"mountain", "tree", "warrior_i", "warrior_ii", "chair",
+                   "half_moon", "warrior_iii", "eagle"}),
     ),
 )
 
@@ -161,7 +210,99 @@ def evaluate(index: PoseIndex | None = None) -> dict:
         }
         for model in MODEL_ORDER
     }
-    return {"queries": per_query, "summary": summary}
+    return {
+        "queries": per_query,
+        "summary": summary,
+        "classification": classification_evaluate(index),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Fuzzy vs extended Boolean: accuracy, precision, recall, F1
+# --------------------------------------------------------------------------- #
+
+# A guide counts as retrieved by the fuzzy model when its membership in the
+# query's fuzzy set is at least this value (an alpha-cut). Any value above 0
+# would make fuzzy AND return exactly the extended Boolean set, and the two
+# models would be indistinguishable on these metrics.
+FUZZY_ALPHA = 0.5
+
+CLASSIFICATION_MODELS = ("Fuzzy", "Extended Boolean")
+
+
+def confusion(retrieved: set[str], relevant, n_docs: int) -> dict:
+    """Retrieval as binary classification over the whole collection.
+
+    Every guide is either retrieved or not, and relevant or not:
+
+        accuracy  = (TP + TN) / N
+        precision = TP / (TP + FP)       0 when nothing is retrieved
+        recall    = TP / (TP + FN)
+        F1        = 2PR / (P + R)
+    """
+    relevant = set(relevant)
+    tp = len(retrieved & relevant)
+    fp = len(retrieved - relevant)
+    fn = len(relevant - retrieved)
+    tn = n_docs - tp - fp - fn
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {
+        "tp": tp, "fp": fp, "fn": fn, "tn": tn,
+        "accuracy": (tp + tn) / n_docs,
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+    }
+
+
+def retrieved_sets(query: str, index: PoseIndex, alpha: float = FUZZY_ALPHA) -> dict[str, list[str]]:
+    """What each model retrieves for one query, best first."""
+    from .extended_boolean import extended_boolean_search
+    from .fuzzy import fuzzy_search
+
+    slug = lambda d: index.by_id[d]["slug"]
+    return {
+        "Fuzzy": [slug(s.doc_id) for s in fuzzy_search(query, index) if s.score >= alpha],
+        "Extended Boolean": [slug(s.doc_id) for s in extended_boolean_search(query, index)],
+    }
+
+
+def classification_evaluate(index: PoseIndex | None = None, alpha: float = FUZZY_ALPHA) -> dict:
+    """Fuzzy vs extended Boolean on every judged query (BENCHMARKS + EXTRA_BENCHMARKS).
+
+    Both models receive the same Boolean expression, so the comparison is about
+    how they score documents, not about how the query was phrased.
+    """
+    index = index or get_index()
+    per_query = []
+    for bench in (*BENCHMARKS, *EXTRA_BENCHMARKS):
+        sets = retrieved_sets(bench.boolean, index, alpha)
+        per_query.append({
+            "id": bench.id,
+            "query": bench.boolean,
+            "source": bench.source,
+            "relevant": sorted(bench.relevant),
+            "models": {
+                model: {"retrieved": sets[model],
+                        **confusion(set(sets[model]), bench.relevant, index.N)}
+                for model in CLASSIFICATION_MODELS
+            },
+        })
+
+    keys = ("accuracy", "precision", "recall", "f1")
+    summary = {
+        model: {k: sum(q["models"][model][k] for q in per_query) / len(per_query) for k in keys}
+        for model in CLASSIFICATION_MODELS
+    }
+    return {
+        "alpha": alpha,
+        "n_docs": index.N,
+        "n_queries": len(per_query),
+        "queries": per_query,
+        "summary": summary,
+    }
 
 
 # --------------------------------------------------------------------------- #
