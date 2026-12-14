@@ -28,7 +28,7 @@ documents scoring 0 or less are left out unless ``keep_zero`` is True.
 
 import numpy as np
 
-from .index import PoseIndex
+from .index import PoseIndex    
 from .latent import DEFAULT_K, TfidfMatrix, cosine, distinct_terms, term_evidence, truncated_svd
 from .ranking import ScoredDoc
 
@@ -39,10 +39,11 @@ class LSIModel:
     def __init__(self, index: PoseIndex, k: int = DEFAULT_K):
         self.index = index
         self.tfidf = TfidfMatrix(index)
-        U, s, Vt = truncated_svd(self.tfidf.X, k)
+        U, s, Vt = truncated_svd(self.tfidf.X, k) #truncated SVD of the document-term matrix. Its left singular vectors are
+
         self.k = len(s)
-        self.components = Vt                     # V_kᵀ, k × M
-        self.doc_concepts = U * s                # U_k Σ_k, N × k (fit_transform)
+        self.components = Vt                     # V_kᵀ, k × M (project a query into concept space: q V_k)
+        self.doc_concepts = U * s                # U_k Σ_k, N × k (fit_transform) (each document in k dimensional concept space)
 
     def transform(self, query: str) -> np.ndarray:
         """Project a query into concept space: q V_k."""

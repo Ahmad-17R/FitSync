@@ -48,12 +48,16 @@ class GVSMModel:
     def __init__(self, index: PoseIndex, k: int = DEFAULT_K):
         self.index = index
         self.tfidf = TfidfMatrix(index)
+
+        #Singular Value decomposition of the M × N term-document matrix. 
         # SVD of the M × N term-document matrix. Its left singular vectors are
         # the term side: fit_transform(Xᵀ) = U'_k Σ_k, one row per term.
         U_terms, s, _ = truncated_svd(self.tfidf.X.T, k)
         self.k = len(s)
-        self.term_vectors = U_terms * s                          # T, M × k
-        self.doc_vectors = self.tfidf.X @ self.term_vectors      # Σ_t w(t,d)·T_t, N × k
+        self.term_vectors = U_terms * s    # T, M × k (Because stronger concepts should have more influence. 
+        #A concept that explains a lot of the corpus variation (high singular value) should pull documents toward it more strongly than a minor concept.)
+
+        self.doc_vectors = self.tfidf.X @ self.term_vectors      # Σ_t w(t,d)·T_t, N × k (Vector for each document, weighted sum of its terms' vectors.)
 
     def query_vector(self, query: str) -> np.ndarray:
         """Σ_t w(t, q) · T_t over the query's words."""
