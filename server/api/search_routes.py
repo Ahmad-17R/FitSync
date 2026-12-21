@@ -12,6 +12,7 @@ from ir.boolean import boolean_search
 from ir.evaluate import evaluate
 from ir.extended_boolean import extended_boolean_expression, extended_boolean_search, positive_words
 from ir.fuzzy import fuzzy_expression, fuzzy_search
+from ir.fusion import reciprocal_rank_fusion, weighted_fusion
 from ir.gvsm import gvsm_search
 from ir.index import PoseIndex, Region, get_index
 from ir.kb_evaluate import kb_evaluate
@@ -22,8 +23,8 @@ from ir.structured import structured_search
 
 router = APIRouter(prefix="/search", tags=["search"])
 
-RankedModel = Literal["bim", "bim_feedback", "bm25", "bm25f", "fuzzy", "extended_boolean", "gvsm", "lsi"]
-Model = Literal["boolean", "bim", "bim_feedback", "bm25", "bm25f", "fuzzy", "extended_boolean", "gvsm", "lsi"]
+RankedModel = Literal["bim", "bim_feedback", "bm25", "bm25f", "fuzzy", "extended_boolean", "gvsm", "lsi", "rrf_lsi_extended", "weighted_lsi_extended"]
+Model = Literal["boolean", "bim", "bim_feedback", "bm25", "bm25f", "fuzzy", "extended_boolean", "gvsm", "lsi", "rrf_lsi_extended", "weighted_lsi_extended"]
 
 # guides: the 30 hand-written pose guides. kb: the 107-pose knowledge base CSV.
 Corpus = Literal["guides", "kb"]
@@ -84,7 +85,7 @@ def _best_sentence(index: PoseIndex, doc_id: int, terms: list[str]) -> str | Non
     return best[1].text if best else None
 
 
-def run_model(model: str, q: str, limit: int | None, corpus: str = "guides") -> dict:
+def run_model(model: str, q: str, limit: int | None, corpus: str = "guides", boolean_q: str | None = None) -> dict:
     index = _index(corpus)
     if model == "boolean":
         try:
@@ -103,6 +104,28 @@ def run_model(model: str, q: str, limit: int | None, corpus: str = "guides") -> 
                 {"doc": index.summary(d), "score": None, "terms": [],
                  "snippet": _best_sentence(index, d, result.terms)}
                 for d in result.doc_ids[:limit]
+            ],
+        }
+
+    if model in ("rrf_lsi_extended", "weighted_lsi_extended"):
+        expression = boolean_q or q
+        try:
+            lsi = lsi_search(q, index)
+            extended = extended_boolean_search(expression, index)
+            ranked = (reciprocal_rank_fusion({"LSI": lsi, "Extended Boolean": extended})
+                      if model == "rrf_lsi_extended"
+                      else weighted_fusion(lsi, extended, index.doc_ids, a=0.8))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        terms = query_terms(q)
+        return {
+            "model": model, "corpus": corpus, "query": q,
+            "expression": expression, "terms": terms, "ranked": True,
+            "total": len(ranked),
+            "results": [
+                {"doc": index.summary(s.doc_id), "score": s.score, "terms": s.terms,
+                 "snippet": _best_sentence(index, s.doc_id, terms)}
+                for s in ranked[:limit]
             ],
         }
 
@@ -134,11 +157,12 @@ async def search(
     model: Model = "bm25f",
     limit: int | None = Query(None, ge=1, description="Omit to return every matching guide"),
     corpus: Corpus = "guides",
+    boolean: str | None = Query(None, description="Boolean expression used by fusion and operator-aware models"),
 ):
     """Search the pose guides (or the 107-pose knowledge base) with one retrieval
     model. Returns every match by default — the corpus is small, and the page
     shows the full ranking."""
-    return run_model(model, _check(q), limit, corpus)
+    return run_model(model, _check(q), limit, corpus, boolean)
 
 
 @router.get("/compare")
@@ -157,7 +181,9 @@ async def compare(
         "models": [run_model("boolean", boolean_q, limit, corpus)]
         # Extended Boolean is a set model too, so it gets the expression; the
         # others, fuzzy included, get the plain words.
-        + [run_model(m, boolean_q if m == "extended_boolean" else q, limit, corpus) for m in _RANKED],
+        + [run_model(m, boolean_q if m == "extended_boolean" else q, limit, corpus,
+                     boolean_q if m in ("rrf_lsi_extended", "weighted_lsi_extended") else None)
+           for m in (*_RANKED, "rrf_lsi_extended", "weighted_lsi_extended")],
     }
 
 
@@ -178,7 +204,7 @@ async def benchmarks():
 
 @router.get("/benchmarks/kb")
 async def benchmarks_kb():
-    """Fuzzy, extended Boolean, GVSM and LSI on the 107-pose knowledge base:
+    """Fuzzy, extended Boolean, GVSM, LSI and fusion on the 107-pose knowledge base:
     accuracy, precision, recall and F1 over 35 judged queries, plus the
     robustness checks. Computed once (a few seconds), then cached."""
     return kb_evaluate()

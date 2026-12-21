@@ -14,6 +14,7 @@ import {
   type ClassificationResult,
   type CompareResponse,
   type Corpus,
+  type FusionModel,
   type KBEvaluation,
   type KBModel,
   type MetricKey,
@@ -26,6 +27,11 @@ import {
 import styles from './GuideSearch.module.css';
 
 type Tab = 'search' | 'compare' | 'structured' | 'evaluation';
+
+const FUSION_MODELS: FusionModel[] = [
+  'LSI', 'Extended Boolean', 'Extended Boolean (free text)', 'BM25',
+  'RRF (LSI + EB)', 'RRF (LSI + EB, free text)', 'Weighted (LSI + EB)',
+];
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'search', label: 'Search' },
@@ -44,6 +50,8 @@ const MODELS: SearchModel[] = [
   'extended_boolean',
   'gvsm',
   'lsi',
+  'rrf_lsi_extended',
+  'weighted_lsi_extended',
 ];
 
 const CORPORA: { id: Corpus; label: string }[] = [
@@ -65,6 +73,8 @@ const MODEL_EXAMPLES: Partial<Record<SearchModel, string[]>> = {
   // The concept-space models shine on plain language, synonyms included.
   gvsm: ['calm the mind', 'open the hips', 'relieve sciatica'],
   lsi: ['calm the mind', 'open the hips', 'relieve sciatica'],
+  rrf_lsi_extended: ['calm the mind', 'open the hips', 'relieve sciatica'],
+  weighted_lsi_extended: ['calm the mind', 'open the hips', 'relieve sciatica'],
 };
 
 const PLACEHOLDERS: Partial<Record<SearchModel, string>> = {
@@ -73,6 +83,8 @@ const PLACEHOLDERS: Partial<Record<SearchModel, string>> = {
   extended_boolean: '(beginner OR intermediate) AND balance',
   gvsm: 'calm the mind',
   lsi: 'calm the mind',
+  rrf_lsi_extended: 'calm the mind',
+  weighted_lsi_extended: 'open the hips',
 };
 
 /** The judged benchmark queries (server/ir/evaluate.py), as one-tap examples. */
@@ -551,11 +563,11 @@ function Evidence({ model, hit }: { model: SearchModel; hit: SearchHit }) {
                 ? 'score = min (AND) / max (OR) of the last column, following the query'
                 : model === 'gvsm' || model === 'lsi'
                   ? 'score = cosine between query and guide in concept space (not a sum over words)'
-                : model === 'extended_boolean'
-                  ? `score = 1.0 (in the set) · order = BM25F tie-break ${fmt(
-                      hit.terms.reduce((sum, t) => sum + t.contribution, 0)
-                    )}`
-                  : 'score = sum of the last column'}
+                  : model === 'extended_boolean'
+                    ? `score = 1.0 (in the set) · order = BM25F tie-break ${fmt(
+                        hit.terms.reduce((sum, t) => sum + t.contribution, 0)
+                      )}`
+                    : 'score = sum of the last column'}
             </td>
             <td>{fmt(hit.score ?? undefined)}</td>
           </tr>
@@ -572,9 +584,13 @@ function Evidence({ model, hit }: { model: SearchModel; hit: SearchHit }) {
                 ? 'Set logic decides inclusion: every guide in the set scores 1.0 and every guide outside it is dropped. Inside the set, guides are ordered by BM25F over the words that are not under a NOT.'
                 : model === 'lsi'
                   ? 'LSI compares the query and the guide as weights over hidden concepts (TF-IDF → truncated SVD, k = 50). A guide can score well while containing none of the query words, when it uses words that keep the same company.'
-                  : model === 'gvsm'
-                    ? 'GVSM gives every word a concept vector (SVD of the term-document matrix, k = 50) and builds the guide from its words’ vectors, so related words pull guides together. Each concept is weighted by its singular value, so broad, corpus-wide themes dominate.'
-                : 'Each field’s count is weighted (name 3, mistakes 1.5, tags 1.5, benefits 1.2, overview 1, steps 0.8, cautions 0.6) and length-normalised, then summed before saturating.'}
+                  : model === 'rrf_lsi_extended'
+                    ? 'RRF combines LSI and Extended Boolean by rank. A guide receives 1/(60 + rank) from each model that retrieved it; no raw-score calibration is required.'
+                    : model === 'weighted_lsi_extended'
+                      ? 'Weighted fusion min-max normalises LSI and Extended Boolean per query, then combines them with LSI weight a = 0.8 and Extended Boolean weight 0.2.'
+                      : model === 'gvsm'
+                        ? 'GVSM gives every word a concept vector (SVD of the term-document matrix, k = 50) and builds the guide from its words’ vectors, so related words pull guides together.'
+                    : 'Each field’s count is weighted (name 3, mistakes 1.5, tags 1.5, benefits 1.2, overview 1, steps 0.8, cautions 0.6) and length-normalised, then summed before saturating.'}
       </p>
     </div>
   );
@@ -709,10 +725,6 @@ function StructuredView() {
         <>
           <div className={styles.statRow}>
             <span>
-              <strong>{data.model === 'overlapped' ? 'Overlapped lists' : 'Non-overlapped lists'}</strong>
-            </span>
-            <span>
-              <code className={styles.code}>{data.expression}</code>
             </span>
             <span>{data.total_regions} regions in {data.documents.length} guides</span>
             {data.model === 'overlapped' && (
@@ -971,41 +983,87 @@ function KBComparison() {
         bootstrap over queries: where two models’ intervals overlap, the data cannot tell them apart.
       </p>
 
-      <details className={styles.classDetails}>
-        <summary>Ranking quality without a cut-off</summary>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Model</th>
-                {RANKED_KEYS.map((k) => (
-                  <th key={k}>{k}</th>
+      {data.fusion && (
+        <details className={styles.classDetails}>
+          <summary>Fusion experiment: LSI + Extended Boolean</summary>
+          <p className={styles.blurb}>
+            Reciprocal-rank fusion (RRF, k = {data.fusion.rrf_k}) and weighted min-max fusion were
+            tested on the same 107-pose corpus and 35 queries. Parameters were selected by
+            leave-one-query-out so no held-out query influenced its own cut-off or weight.
+          </p>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr><th>Model</th><th>P@10</th><th>R-precision</th><th>MAP</th></tr>
+              </thead>
+              <tbody>
+                {FUSION_MODELS.map((model) => (
+                  <tr key={model}>
+                    <td className={styles.termCell}>{model}</td>
+                    {RANKED_KEYS.map((key) => (
+                      <td
+                        key={key}
+                        className={data.fusion!.ranked[model][key] === bestOf(FUSION_MODELS.map((m) => data.fusion!.ranked[m][key])) ? styles.best : undefined}
+                      >{data.fusion!.ranked[model][key].toFixed(3)}</td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {KB_MODELS.map((model) => (
-                <tr key={model}>
-                  <td className={styles.termCell}>{model}</td>
-                  {RANKED_KEYS.map((k) => (
-                    <td
-                      key={k}
-                      className={
-                        data.ranked[model][k] === bestOf(KB_MODELS.map((m) => data.ranked[m][k])) ? styles.best : undefined
-                      }
-                    >
-                      {data.ranked[model][k].toFixed(3)}
-                    </td>
+              </tbody>
+            </table>
+          </div>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+              </thead>
+              <tbody>
+                {FUSION_MODELS.map((model) => (
+                  <tr key={model}>
+                    <td className={styles.termCell}>{model}</td>
+                    {CLASS_METRICS.map(({ key }) => (
+                      <td key={key}>{data.fusion!.summary[model][key].toFixed(3)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className={styles.evidenceNote}>
+            With each query’s hand-written Boolean expression, RRF raised MAP to{' '}
+            {data.fusion.ranked['RRF (LSI + EB)'].MAP.toFixed(3)} from{' '}
+            {data.fusion.ranked.LSI.MAP.toFixed(3)} for LSI (paired permutation p ={' '}
+            {data.fusion.significance['RRF vs LSI'].p_value.toFixed(4)}). Given only the free text,
+            as the search box sends it, RRF reached{' '}
+            {data.fusion.ranked['RRF (LSI + EB, free text)'].MAP.toFixed(3)} (p ={' '}
+            {data.fusion.significance['RRF free text vs LSI'].p_value.toFixed(4)}): the gain comes
+            from the extra Boolean query, not from fusion alone.
+          </p>
+          <details className={styles.classDetails}>
+            <summary>Per-query AP differences from LSI</summary>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr><th>Query</th><th>LSI AP</th><th>RRF AP</th><th>RRF − LSI</th><th>RRF free-text AP</th><th>Free-text − LSI</th><th>Weighted AP</th><th>Weighted − LSI</th></tr>
+                </thead>
+                <tbody>
+                  {data.fusion.per_query.map((row) => (
+                    <tr key={row.id}>
+                      <td className={styles.termCell}>{row.id}</td>
+                      <td>{row['LSI AP'].toFixed(3)}</td>
+                      <td>{row['RRF AP'].toFixed(3)}</td>
+                      <td>{row['RRF - LSI'] >= 0 ? '+' : ''}{row['RRF - LSI'].toFixed(3)}</td>
+                      <td>{row['RRF free-text AP'].toFixed(3)}</td>
+                      <td>{row['RRF free-text - LSI'] >= 0 ? '+' : ''}{row['RRF free-text - LSI'].toFixed(3)}</td>
+                      <td>{row['Weighted AP'].toFixed(3)}</td>
+                      <td>{row['Weighted - LSI'] >= 0 ? '+' : ''}{row['Weighted - LSI'].toFixed(3)}</td>
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className={styles.evidenceNote}>
-          These judge the order alone, so the choice of cut-off plays no part.
-        </p>
-      </details>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </details>
+      )}
 
       <details className={styles.classDetails}>
         <summary>Fixed cut-off α = θ = {data.fixed_cutoff}</summary>

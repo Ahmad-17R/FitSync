@@ -16,7 +16,9 @@ export type SearchModel =
   | 'fuzzy'
   | 'extended_boolean'
   | 'gvsm'
-  | 'lsi';
+  | 'lsi'
+  | 'rrf_lsi_extended'
+  | 'weighted_lsi_extended';
 
 /** guides: the 30 hand-written pose guides. kb: the 107-pose knowledge base CSV. */
 export type Corpus = 'guides' | 'kb';
@@ -31,6 +33,8 @@ export const MODEL_LABELS: Record<SearchModel, string> = {
   extended_boolean: 'Extended Boolean',
   gvsm: 'GVSM',
   lsi: 'LSI',
+  rrf_lsi_extended: 'RRF: LSI + Extended Boolean',
+  weighted_lsi_extended: 'Weighted: LSI + Extended Boolean',
 };
 
 /** One line of plain language per model, shown under the switch. */
@@ -52,6 +56,10 @@ export const MODEL_BLURBS: Record<SearchModel, string> = {
     'Each word becomes a concept vector learned from which words appear together; a guide is the weighted sum of its words’ vectors, compared to the query by cosine.',
   lsi:
     'SVD squeezes the guides into 50 hidden concepts; the query is projected into the same space, so a guide can match without sharing a single word.',
+  rrf_lsi_extended:
+    'Combines LSI and Extended Boolean by reciprocal rank: each result earns 1/(60 + rank) from every model that retrieved it.',
+  weighted_lsi_extended:
+    'Min-max normalises LSI and Extended Boolean scores per query, then combines them with LSI weight a = 0.8 and Boolean weight 0.2.',
 };
 
 export interface GuideSummary {
@@ -199,6 +207,7 @@ export interface KBEvaluation {
     summary: Record<KBModel, Record<ClassificationMetric, number>>;
     ranked: Record<KBModel, Record<RankedKey, number>>;
   };
+  fusion?: FusionEvaluation;
   queries: {
     id: string;
     text: string;
@@ -207,6 +216,41 @@ export interface KBEvaluation {
     relevant: string[];
     models: Record<KBModel, Confusion & { retrieved: string[]; cutoff: number | null }>;
   }[];
+}
+
+export type FusionModel =
+  | 'LSI'
+  | 'Extended Boolean'
+  | 'Extended Boolean (free text)'
+  | 'BM25'
+  | 'RRF (LSI + EB)'
+  | 'RRF (LSI + EB, free text)'
+  | 'Weighted (LSI + EB)';
+
+export interface FusionEvaluation {
+  n_docs: number;
+  n_queries: number;
+  k: number;
+  rrf_k: number;
+  summary: Record<FusionModel, Record<ClassificationMetric, number>>;
+  ranked: Record<FusionModel, Record<RankedKey, number>>;
+  cutoffs: Record<string, { median: number; min: number; max: number }>;
+  per_query: {
+    id: string;
+    need: string;
+    'LSI AP': number;
+    'RRF AP': number;
+    'RRF - LSI': number;
+    'RRF free-text AP': number;
+    'RRF free-text - LSI': number;
+    'Weighted AP': number;
+    'Weighted - LSI': number;
+  }[];
+  significance: Record<string, {
+    observed_mean_difference: number;
+    p_value: number;
+    permutations: number;
+  }>;
 }
 
 async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {

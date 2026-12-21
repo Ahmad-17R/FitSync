@@ -252,7 +252,8 @@ def test_boolean_endpoint_is_unranked():
 def test_compare_endpoint_runs_every_model():
     r = client.get("/api/search/compare", params={"q": "arms overhead"})
     assert [m["model"] for m in r.json()["models"]] == [
-        "boolean", "bim", "bim_feedback", "bm25", "bm25f", "fuzzy", "extended_boolean", "gvsm", "lsi"]
+        "boolean", "bim", "bim_feedback", "bm25", "bm25f", "fuzzy", "extended_boolean",
+        "gvsm", "lsi", "rrf_lsi_extended", "weighted_lsi_extended"]
 
 
 def test_structured_endpoint_and_errors():
@@ -651,7 +652,18 @@ def test_search_endpoint_serves_gvsm_and_lsi_on_both_corpora():
 def test_compare_endpoint_includes_every_model():
     body = client.get("/api/search/compare", params={"q": "hip opener", "corpus": "kb"}).json()
     assert [m["model"] for m in body["models"]] == [
-        "boolean", "bim", "bim_feedback", "bm25", "bm25f", "fuzzy", "extended_boolean", "gvsm", "lsi"]
+        "boolean", "bim", "bim_feedback", "bm25", "bm25f", "fuzzy", "extended_boolean",
+        "gvsm", "lsi", "rrf_lsi_extended", "weighted_lsi_extended"]
+
+
+def test_fusion_search_models():
+    for model in ("rrf_lsi_extended", "weighted_lsi_extended"):
+        body = client.get("/api/search", params={
+            "q": "open the hips", "boolean": "hip AND open", "model": model, "corpus": "kb"
+        }).json()
+        assert body["ranked"] is True
+        assert body["corpus"] == "kb"
+        assert body["total"] == len(body["results"])
 
 
 def test_latent_models_add_no_heavy_dependencies():
@@ -722,3 +734,7 @@ def test_kb_benchmarks_endpoint():
     body = client.get("/api/search/benchmarks/kb").json()
     assert set(body["summary"]) == set(MODELS)
     assert len(body["queries"]) == 35 and body["k_sweep"] and body["bootstrap"]
+    assert body["fusion"]["ranked"]["RRF (LSI + EB)"]["MAP"] > body["fusion"]["ranked"]["LSI"]["MAP"]
+    assert len(body["fusion"]["per_query"]) == 35
+    assert "RRF (LSI + EB, free text)" in body["fusion"]["ranked"]
+    assert "RRF free text vs LSI" in body["fusion"]["significance"]

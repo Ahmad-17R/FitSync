@@ -321,6 +321,8 @@ def kb_evaluate() -> dict:
     ]
     leaky = run(get_kb_index(include_labels=True), detail=False)
     main["leakage"] = {"summary": leaky["summary"], "ranked": leaky["ranked"]}
+    from .fusion_evaluate import evaluate_fusion
+    main["fusion"] = evaluate_fusion(k=main["k"])
     return main
 
 
