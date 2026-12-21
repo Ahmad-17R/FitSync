@@ -1,0 +1,5 @@
+# Dense-retrieval baseline for the paper. Kept out of server/requirements.txt on
+# purpose: the API never imports an embedding library.
+fastembed==0.4.2
+numpy>=1.26
+snowballstemmer>=2.2.0
