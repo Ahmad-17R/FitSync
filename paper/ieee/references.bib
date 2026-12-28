@@ -1,0 +1,362 @@
+% ---------------------------------------------------------------------------
+% Classical retrieval models
+% ---------------------------------------------------------------------------
+@article{salton1983extended,
+  author  = {Salton, Gerard and Fox, Edward A. and Wu, Harry},
+  title   = {Extended {Boolean} Information Retrieval},
+  journal = {Communications of the ACM},
+  volume  = {26},
+  number  = {11},
+  pages   = {1022--1036},
+  year    = {1983},
+  doi     = {10.1145/182.358466}
+}
+
+@article{zadeh1965fuzzy,
+  author  = {Zadeh, Lotfi A.},
+  title   = {Fuzzy Sets},
+  journal = {Information and Control},
+  volume  = {8},
+  number  = {3},
+  pages   = {338--353},
+  year    = {1965},
+  doi     = {10.1016/S0019-9958(65)90241-X}
+}
+
+@article{robertson1976relevance,
+  author  = {Robertson, Stephen E. and Sp{\"a}rck Jones, Karen},
+  title   = {Relevance Weighting of Search Terms},
+  journal = {Journal of the American Society for Information Science},
+  volume  = {27},
+  number  = {3},
+  pages   = {129--146},
+  year    = {1976},
+  doi     = {10.1002/asi.4630270302}
+}
+
+@article{robertson2009bm25,
+  author  = {Robertson, Stephen and Zaragoza, Hugo},
+  title   = {The Probabilistic Relevance Framework: {BM25} and Beyond},
+  journal = {Foundations and Trends in Information Retrieval},
+  volume  = {3},
+  number  = {4},
+  pages   = {333--389},
+  year    = {2009},
+  doi     = {10.1561/1500000019}
+}
+
+@inproceedings{robertson2004bm25f,
+  author    = {Robertson, Stephen and Zaragoza, Hugo and Taylor, Michael},
+  title     = {Simple {BM25} Extension to Multiple Weighted Fields},
+  booktitle = {Proceedings of the 13th ACM International Conference on Information and Knowledge Management (CIKM)},
+  pages     = {42--49},
+  year      = {2004},
+  doi       = {10.1145/1031171.1031181}
+}
+
+@article{deerwester1990lsi,
+  author  = {Deerwester, Scott and Dumais, Susan T. and Furnas, George W. and Landauer, Thomas K. and Harshman, Richard},
+  title   = {Indexing by Latent Semantic Analysis},
+  journal = {Journal of the American Society for Information Science},
+  volume  = {41},
+  number  = {6},
+  pages   = {391--407},
+  year    = {1990},
+  doi     = {10.1002/(SICI)1097-4571(199009)41:6<391::AID-ASI1>3.0.CO;2-9}
+}
+
+@inproceedings{wong1985gvsm,
+  author    = {Wong, S. K. M. and Ziarko, Wojciech and Wong, Patrick C. N.},
+  title     = {Generalized Vector Spaces Model in Information Retrieval},
+  booktitle = {Proceedings of the 8th Annual International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  year      = {1985}
+}
+
+@book{manning2008ir,
+  author    = {Manning, Christopher D. and Raghavan, Prabhakar and Sch{\"u}tze, Hinrich},
+  title     = {Introduction to Information Retrieval},
+  publisher = {Cambridge University Press},
+  address   = {Cambridge},
+  year      = {2008}
+}
+
+@article{porter1980suffix,
+  author  = {Porter, Martin F.},
+  title   = {An Algorithm for Suffix Stripping},
+  journal = {Program},
+  volume  = {14},
+  number  = {3},
+  pages   = {130--137},
+  year    = {1980},
+  doi     = {10.1108/eb046814}
+}
+
+% ---------------------------------------------------------------------------
+% Fusion and hybrid retrieval
+% ---------------------------------------------------------------------------
+@inproceedings{fox1994combination,
+  author    = {Fox, Edward A. and Shaw, Joseph A.},
+  title     = {Combination of Multiple Searches},
+  booktitle = {Proceedings of the Second Text REtrieval Conference (TREC-2)},
+  series    = {NIST Special Publication 500-215},
+  pages     = {243--252},
+  year      = {1994}
+}
+
+@inproceedings{cormack2009rrf,
+  author    = {Cormack, Gordon V. and Clarke, Charles L. A. and B{\"u}ttcher, Stefan},
+  title     = {Reciprocal Rank Fusion Outperforms {Condorcet} and Individual Rank Learning Methods},
+  booktitle = {Proceedings of the 32nd International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  pages     = {758--759},
+  year      = {2009},
+  doi       = {10.1145/1571941.1572114}
+}
+
+@inproceedings{chen2022hybrid,
+  author    = {Chen, Tao and Zhang, Mingyang and Lu, Jing and Bendersky, Michael and Najork, Marc},
+  title     = {Out-of-Domain Semantics to the Rescue! {Zero-Shot} Hybrid Retrieval Models},
+  booktitle = {Advances in Information Retrieval: 44th European Conference on IR Research (ECIR 2022)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13185},
+  pages     = {95--110},
+  publisher = {Springer},
+  year      = {2022},
+  doi       = {10.1007/978-3-030-99736-6_7}
+}
+
+@article{bruch2024fusion,
+  author  = {Bruch, Sebastian and Gai, Siyu and Ingber, Amir},
+  title   = {An Analysis of Fusion Functions for Hybrid Retrieval},
+  journal = {ACM Transactions on Information Systems},
+  volume  = {42},
+  number  = {1},
+  year    = {2024},
+  doi     = {10.1145/3596512}
+}
+
+@misc{ateya2026chsr,
+  author       = {Ateya, Terence and Ndum Ndum, Zavier and Fu, Jicheng and Tendongkeng, Kelly},
+  title        = {{CHSR-RRF}: A Curriculum-Gated Hybrid Retrieval Framework with Reciprocal Rank Fusion and Leakage-Aware Benchmarking for Educational {RAG}},
+  howpublished = {arXiv preprint arXiv:2609.02913},
+  year         = {2026}
+}
+
+% ---------------------------------------------------------------------------
+% Dense retrieval and embeddings
+% ---------------------------------------------------------------------------
+@inproceedings{karpukhin2020dpr,
+  author    = {Karpukhin, Vladimir and O{\u{g}}uz, Barlas and Min, Sewon and Lewis, Patrick and Wu, Ledell and Edunov, Sergey and Chen, Danqi and Yih, Wen-tau},
+  title     = {Dense Passage Retrieval for Open-Domain Question Answering},
+  booktitle = {Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  pages     = {6769--6781},
+  year      = {2020},
+  doi       = {10.18653/v1/2020.emnlp-main.550}
+}
+
+@inproceedings{thakur2021beir,
+  author    = {Thakur, Nandan and Reimers, Nils and R{\"u}ckl{\'e}, Andreas and Srivastava, Abhishek and Gurevych, Iryna},
+  title     = {{BEIR}: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models},
+  booktitle = {Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks},
+  year      = {2021}
+}
+
+@inproceedings{xiao2024cpack,
+  author    = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
+  title     = {{C-Pack}: Packed Resources For General {Chinese} Embeddings},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  year      = {2024}
+}
+
+@inproceedings{lewis2020rag,
+  author    = {Lewis, Patrick and Perez, Ethan and Piktus, Aleksandra and Petroni, Fabio and Karpukhin, Vladimir and Goyal, Naman and K{\"u}ttler, Heinrich and Lewis, Mike and Yih, Wen-tau and Rockt{\"a}schel, Tim and Riedel, Sebastian and Kiela, Douwe},
+  title     = {Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks},
+  booktitle = {Advances in Neural Information Processing Systems 33 (NeurIPS 2020)},
+  pages     = {9459--9474},
+  year      = {2020}
+}
+
+% ---------------------------------------------------------------------------
+% Evaluation methodology
+% ---------------------------------------------------------------------------
+@inproceedings{smucker2007significance,
+  author    = {Smucker, Mark D. and Allan, James and Carterette, Ben},
+  title     = {A Comparison of Statistical Significance Tests for Information Retrieval Evaluation},
+  booktitle = {Proceedings of the 16th ACM Conference on Information and Knowledge Management (CIKM)},
+  pages     = {623--632},
+  year      = {2007},
+  doi       = {10.1145/1321440.1321528}
+}
+
+@article{holm1979,
+  author  = {Holm, Sture},
+  title   = {A Simple Sequentially Rejective Multiple Test Procedure},
+  journal = {Scandinavian Journal of Statistics},
+  volume  = {6},
+  number  = {2},
+  pages   = {65--70},
+  year    = {1979}
+}
+
+@inproceedings{faggioli2023llm,
+  author    = {Faggioli, Guglielmo and Dietz, Laura and Clarke, Charles L. A. and Demartini, Gianluca and Hagen, Matthias and Hauff, Claudia and Kando, Noriko and Kanoulas, Evangelos and Potthast, Martin and Stein, Benno and Wachsmuth, Henning},
+  title     = {Perspectives on Large Language Models for Relevance Judgment},
+  booktitle = {Proceedings of the 2023 ACM SIGIR International Conference on Theory of Information Retrieval (ICTIR)},
+  year      = {2023},
+  doi       = {10.1145/3578337.3605136}
+}
+
+@inproceedings{thomas2024llm,
+  author    = {Thomas, Paul and Spielman, Seth and Craswell, Nick and Mitra, Bhaskar},
+  title     = {Large Language Models can Accurately Predict Searcher Preferences},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  pages     = {1930--1940},
+  year      = {2024}
+}
+
+% ---------------------------------------------------------------------------
+% Health information search
+% ---------------------------------------------------------------------------
+@inproceedings{zuccon2015diagnose,
+  author    = {Zuccon, Guido and Koopman, Bevan and Palotti, Jo{\~a}o},
+  title     = {Diagnose This If You Can: On the Effectiveness of Search Engines in Finding Medical Self-diagnosis Information},
+  booktitle = {Advances in Information Retrieval: 37th European Conference on IR Research (ECIR 2015)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {9022},
+  pages     = {562--567},
+  publisher = {Springer},
+  year      = {2015},
+  doi       = {10.1007/978-3-319-16354-3_62}
+}
+
+@inproceedings{pogacar2017influence,
+  author    = {Pogacar, Frances A. and Ghenai, Amira and Smucker, Mark D. and Clarke, Charles L. A.},
+  title     = {The Positive and Negative Influence of Search Results on People's Decisions about the Efficacy of Medical Treatments},
+  booktitle = {Proceedings of the ACM SIGIR International Conference on Theory of Information Retrieval (ICTIR)},
+  pages     = {209--216},
+  year      = {2017},
+  doi       = {10.1145/3121050.3121074}
+}
+
+@article{bussing2012pain,
+  author  = {B{\"u}ssing, Arndt and Ostermann, Thomas and L{\"u}dtke, Rainer and Michalsen, Andreas},
+  title   = {Effects of Yoga Interventions on Pain and Pain-Associated Disability: A Meta-Analysis},
+  journal = {The Journal of Pain},
+  volume  = {13},
+  number  = {1},
+  pages   = {1--9},
+  year    = {2012},
+  doi     = {10.1016/j.jpain.2011.10.001}
+}
+
+@misc{nccih2023yoga,
+  author       = {{National Center for Complementary and Integrative Health}},
+  title        = {Yoga: Effectiveness and Safety},
+  howpublished = {\url{https://www.nccih.nih.gov/health/yoga-effectiveness-and-safety}},
+  note         = {Accessed 21 December 2026},
+  year         = {2023}
+}
+
+@misc{nccih2024pain,
+  author       = {{National Center for Complementary and Integrative Health}},
+  title        = {Yoga for Pain: What the Science Says},
+  howpublished = {\url{https://www.nccih.nih.gov/health/providers/digest/yoga-for-pain-science}},
+  note         = {Accessed 21 December 2026},
+  year         = {2024}
+}
+
+% ---------------------------------------------------------------------------
+% Pose estimation and yoga systems
+% ---------------------------------------------------------------------------
+@misc{lugaresi2019mediapipe,
+  author       = {Lugaresi, Camillo and Tang, Jiuqiang and Nash, Hadon and McClanahan, Chris and Uboweja, Esha and Hays, Michael and Zhang, Fan and Chang, Chuo-Ling and Yong, Ming Guang and Lee, Juhyun and Chang, Wan-Teh and Hua, Wei and Georg, Manfred and Grundmann, Matthias},
+  title        = {{MediaPipe}: A Framework for Building Perception Pipelines},
+  howpublished = {arXiv preprint arXiv:1906.08172},
+  year         = {2019}
+}
+
+@misc{bazarevsky2020blazepose,
+  author       = {Bazarevsky, Valentin and Grishchenko, Ivan and Raveendran, Karthik and Zhu, Tyler and Zhang, Fan and Grundmann, Matthias},
+  title        = {{BlazePose}: On-device Real-time Body Pose Tracking},
+  howpublished = {arXiv preprint arXiv:2006.10204},
+  year         = {2020}
+}
+
+@misc{verma2020yoga82,
+  author       = {Verma, Manisha and Kumawat, Sudhakar and Nakashima, Yuta and Raman, Shanmuganathan},
+  title        = {{Yoga-82}: A New Dataset for Fine-grained Classification of Human Poses},
+  howpublished = {arXiv preprint arXiv:2004.10362},
+  year         = {2020}
+}
+
+@article{suryawanshi2023yoga,
+  author  = {Suryawanshi, Yogesh and Gunjal, Namrata and Kanorewala, Burhanuddin and Patil, Kailas},
+  title   = {Yoga Dataset: A Resource for Computer Vision-Based Analysis of Yoga Asanas},
+  journal = {Data in Brief},
+  volume  = {48},
+  pages   = {109257},
+  year    = {2023},
+  doi     = {10.1016/j.dib.2023.109257}
+}
+
+@article{chamola2024yoga,
+  author  = {Chamola, Vinay and Gummana, Egna Praneeth and Madan, Akshay and Rout, Bijay Kumar and Rodrigues, Joel Jos{\'e} Puga Coelho},
+  title   = {Advancements in Yoga Pose Estimation Using Artificial Intelligence: A Survey},
+  journal = {Current Bioinformatics},
+  volume  = {19},
+  number  = {3},
+  pages   = {264--280},
+  year    = {2024},
+  doi     = {10.2174/1574893618666230508105440}
+}
+
+@misc{gadhvi2025posepilot,
+  author       = {Gadhvi, Rushiraj and Desai, Priyansh and Siddharth},
+  title        = {{PosePilot}: An Edge-{AI} Solution for Posture Correction in Physical Exercises},
+  howpublished = {arXiv preprint arXiv:2505.19186},
+  year         = {2025}
+}
+
+@misc{haldar2026yoga,
+  author       = {Haldar, Chandramouli},
+  title        = {An Intelligent Framework for Real-Time Yoga Pose Detection and Posture Correction},
+  howpublished = {arXiv preprint arXiv:2603.26760},
+  year         = {2026}
+}
+
+@misc{lechi2026sage,
+  author       = {Le Chi, Hung and Huynh, Khanh Minh and Pham, Long Nghia Tran and Huynh, Tan Phuc and Nguyen, Trong-Thuan and Tran, Minh-Triet},
+  title        = {{SAGE-Yoga}: Multi-Cue Learning for Yoga Pose Classification and Joint-Level Correction},
+  howpublished = {arXiv preprint arXiv:2609.20245},
+  year         = {2026}
+}
+
+% ---------------------------------------------------------------------------
+% Schema sources for the knowledge base
+% ---------------------------------------------------------------------------
+@misc{yogaapi_alexcumplido,
+  author       = {Cumplido, Alex},
+  title        = {yoga-api},
+  howpublished = {\url{https://github.com/alexcumplido/yoga-api}},
+  note         = {GitHub repository, accessed 21 December 2026}
+}
+
+@misc{yogaapi_lunaticprakash,
+  author       = {{LunaticPrakash}},
+  title        = {yoga-api},
+  howpublished = {\url{https://github.com/LunaticPrakash/yoga-api}},
+  note         = {GitHub repository, accessed 21 December 2026}
+}
+
+@misc{hf_yoga_poses,
+  author       = {Goshen, Omer},
+  title        = {yoga\_poses},
+  howpublished = {\url{https://huggingface.co/datasets/omergoshen/yoga_poses}},
+  note         = {Hugging Face dataset, accessed 21 December 2026}
+}
+
+@misc{wolfram_yoga,
+  author       = {{Wolfram Research}},
+  title        = {Match Yoga Poses with Experience Levels},
+  howpublished = {\url{https://www.wolfram.com/language/12/new-entity-query-functionality/match-yoga-poses-with-experience-levels.html}},
+  note         = {Accessed 21 December 2026}
+}
