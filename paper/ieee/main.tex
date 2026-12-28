@@ -52,25 +52,25 @@
 \IEEEauthorblockA{\textit{Department of Computer Science} \\
 \textit{University of Engineering and Technology}\\
 Lahore, Pakistan \\
-[email address]}
+{[email address]}}
 \and
 \IEEEauthorblockN{2\textsuperscript{nd} Hannan Mushtaq}
 \IEEEauthorblockA{\textit{Department of Computer Science} \\
 \textit{University of Engineering and Technology}\\
 Lahore, Pakistan \\
-[email address]}
+{[email address]}}
 \and
 \IEEEauthorblockN{3\textsuperscript{rd} Muhammad Ahmad}
 \IEEEauthorblockA{\textit{Department of Computer Science} \\
 \textit{University of Engineering and Technology}\\
 Lahore, Pakistan \\
-[email address]}
+{[email address]}}
 \and
 \IEEEauthorblockN{4\textsuperscript{th} Syed Khaldoon Khurshid}
 \IEEEauthorblockA{\textit{Department of Computer Science} \\
 \textit{University of Engineering and Technology}\\
 Lahore, Pakistan \\
-[email address]}
+{[email address]}}
 }
 
 \maketitle
@@ -86,7 +86,9 @@ Information retrieval, reciprocal rank fusion, latent semantic indexing, BM25, d
 %% ===========================================================================
 \section{Introduction}
 
-Home yoga now often happens in front of a phone or laptop, and software can watch the learner, estimate the joints and comment on the pose. Pose estimators such as MediaPipe and BlazePose run in a browser in real time~\cite{lugaresi2019mediapipe,bazarevsky2020blazepose}, and several systems use them to recognise yoga poses and flag errors~\cite{chamola2024yoga,gadhvi2025posepilot,haldar2026yoga,lechi2026sage}. Detecting an error is only half of teaching, though. A learner told to ``straighten the standing leg'' still needs to know how, what the common mistakes are, and whether the pose is safe for them.
+Home yoga now often happens in front of a phone or laptop, and software can watch the learner, estimate the joints and comment on the pose. Pose estimators such as MediaPipe and BlazePose run in a browser in real time~\cite{lugaresi2019mediapipe,bazarevsky2020blazepose}, and several systems use them to recognise yoga poses and flag errors~\cite{chamola2024yoga,gadhvi2025posepilot,haldar2026yoga,lechi2026sage}.
+
+However, detecting an error is only half of teaching. A learner told to ``straighten the standing leg'' still needs to know how, what the common mistakes are, and whether the pose is safe for them. Existing yoga systems stop at the correction message and do not retrieve this guidance.
 
 FitSync is a real-time yoga instructor built around this gap. Its retrieval problem has two searchers. The first is the \emph{live coach}: after a session, each correction it gave links to the matching pose guide, so the system itself issues a query such as ``Tree Pose straighten and root down through your standing leg''. The second is the \emph{learner}, who types a goal in their own words, such as ``relieve lower back pain'' or ``help with insomnia''. Both need a short ranked list whose first results are relevant and safe to follow. Search fails when the learner's words differ from the guide's vocabulary, and, more seriously, when a pose matches the words of a query but is unsuitable for the learner's condition.
 
@@ -94,9 +96,9 @@ A real failure shows the problem. For the query \emph{lower high blood pressure}
 
 The paper makes three contributions:
 \begin{itemize}
-\item A comparison of thirteen techniques from four families on the same index, queries and judgments. RRF over LSI and Extended Boolean gives the best MAP (0.638 against 0.565 for BM25F), and RRF over a dense retriever and LSI gives the best MRR (0.920 against 0.769 for LSI).
-\item A new 107-pose knowledge base with 35 queries and 401 judgments, whose relevance labels are kept out of the index.
-\item Two findings for system design: fusion with Extended Boolean helps only when a structured Boolean query is available, and every technique returns contraindicated poses for 15--24\% of its top ten results on condition queries.
+\item \textbf{Empirical comparison:} thirteen techniques from four families are tested on the same index, queries and judgments. RRF over LSI and Extended Boolean gives the best MAP (0.638 against 0.565 for BM25F), and RRF over a dense retriever and LSI gives the best MRR (0.920 against 0.769 for LSI).
+\item \textbf{Benchmark:} a new 107-pose knowledge base with 35 queries and 401 judgments, whose relevance labels are kept out of the index.
+\item \textbf{Design findings:} fusion with Extended Boolean helps only when a structured Boolean query is available, and every technique returns contraindicated poses for 15--24\% of its top ten results on condition queries.
 \end{itemize}
 
 The question this paper tests is therefore:
@@ -104,8 +106,11 @@ The question this paper tests is therefore:
 \emph{How do set-based, probabilistic, latent and fusion retrieval techniques compare for retrieving pose guides in a real-time yoga instructor, and does reciprocal rank fusion of complementary techniques rank relevant guides higher than the best single technique?}
 \end{quote}
 
+The rest of this paper is organised as follows. Section~\ref{sec:related} reviews related work, and Section~\ref{sec:data} describes the retrieval problem and the dataset. Section~\ref{sec:methods} presents the techniques and Section~\ref{sec:eval} the evaluation. Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses them, and Section~\ref{sec:conclusion} concludes.
+
 %% ===========================================================================
 \section{Related Work}
+\label{sec:related}
 
 \textit{Classical models.} The Boolean model returns documents that satisfy a logical query. Fuzzy retrieval replaces membership by a degree~\cite{zadeh1965fuzzy}, and Extended Boolean retrieval softens AND and OR~\cite{salton1983extended}. The binary independence model~\cite{robertson1976relevance} led to BM25~\cite{robertson2009bm25} and to its fielded form BM25F~\cite{robertson2004bm25f}. LSI ranks in a low-rank space obtained by singular value decomposition~\cite{deerwester1990lsi}, and GVSM builds term vectors from co-occurrence~\cite{wong1985gvsm}. Manning \emph{et al.}~\cite{manning2008ir} cover all of these.
 
@@ -141,6 +146,7 @@ This study & 2026 & 107 yoga poses, 35 queries & 13 techniques, 4 families, RRF 
 
 %% ===========================================================================
 \section{Problem and Dataset}
+\label{sec:data}
 
 \subsection{Retrieval in FitSync}
 
@@ -173,6 +179,7 @@ The labels are kept out of the index. Otherwise a query such as ``thyroid health
 
 %% ===========================================================================
 \section{Retrieval Techniques}
+\label{sec:methods}
 
 Fig.~\ref{fig:architecture} shows the architecture: a BM25F baseline and the fusion of LSI and Extended Boolean, both evaluated on the same judgments. All techniques share one index. Text is lower-cased and tokenised, stop words are removed (including \emph{pose}, \emph{yoga} and \emph{asana}), and words are stemmed with Porter2, a revision of Porter's algorithm~\cite{porter1980suffix}. Table~\ref{tab:techniques} summarises the thirteen techniques.
 
@@ -234,15 +241,19 @@ BM25F applies the same formula to a weighted sum of field frequencies~\cite{robe
 
 %% ===========================================================================
 \section{Evaluation}
+\label{sec:eval}
 
-Every technique is run on the same 107 poses, 35 queries and 401 judgments. We report mean reciprocal rank (MRR, where the first relevant result at rank 1 scores 1 and at rank 2 scores 0.5), mean average precision (MAP), P@10 and R-precision. For set retrieval we also report precision, recall and F1, with score cut-offs chosen by leave-one-query-out: each query's cut-off is the one that worked best on the other 34. To test unseen queries, we repeated the ranked comparison over 1{,}000 random splits, tuning LSI's $k$ on 20 queries and testing on 15. Differences are tested with a paired, two-sided permutation test (100{,}000 sign flips)~\cite{smucker2007significance}, and the 24 $p$-values are adjusted together with Holm's method~\cite{holm1979}.
+This is a quantitative, experimental study. A controlled comparison was chosen because the research question asks which technique ranks better, which can be measured directly when only the technique changes. Every technique is run on the same 107 poses, 35 queries and 401 judgments. We report mean reciprocal rank (MRR, where the first relevant result at rank 1 scores 1 and at rank 2 scores 0.5), mean average precision (MAP), P@10 and R-precision. For set retrieval we also report precision, recall and F1, with score cut-offs chosen by leave-one-query-out: each query's cut-off is the one that worked best on the other 34. To test unseen queries, we repeated the ranked comparison over 1{,}000 random splits, tuning LSI's $k$ on 20 queries and testing on 15. Differences are tested with a paired, two-sided permutation test (100{,}000 sign flips)~\cite{smucker2007significance}, and the 24 $p$-values are adjusted together with Holm's method~\cite{holm1979}.
+
+All techniques were implemented in Python 3.12. NumPy 2.5 computes the singular value decomposition, snowballstemmer 3.1 provides the Porter2 stemmer, and fastembed 0.4.2 runs the dense model. The random splits and permutation tests use a fixed seed (2026), so the reported numbers can be regenerated from the released code.
 
 %% ===========================================================================
 \section{Results}
+\label{sec:results}
 
 \subsection{Ranking quality}
 
-Table~\ref{tab:ranked} and Fig.~\ref{fig:overview} give the ranked results. Fusion is best on every measure. RRF over LSI and Extended Boolean has the highest MAP (0.638), P@10 and R-precision, and RRF over the dense retriever and LSI has the highest MRR (0.920), placing a relevant pose first for 31 of 35 queries. Single techniques from different families are close: LSI, GVSM, Extended Boolean, BM25 and BM25F all lie between 0.557 and 0.600 MAP. BIM trails because it ignores term frequency, and the off-the-shelf dense model has a reasonable MRR but the lowest latent MAP (0.448), which fusion raises to 0.636.
+Table~\ref{tab:ranked} and Fig.~\ref{fig:overview} give the ranked results. Fusion is best on every measure. RRF over LSI and Extended Boolean has the highest MAP (0.638), P@10 and R-precision, and RRF over the dense retriever and LSI has the highest MRR (0.920), placing a relevant pose first for 31 of 35 queries. Single techniques from different families are close: LSI, GVSM, Extended Boolean, BM25 and BM25F all lie between 0.557 and 0.600 MAP. The two BIM variants have the lowest MRR and MAP. The dense model has an MRR of 0.756 but the lowest MAP of the latent and semantic group (0.448); fused with Extended Boolean it reaches 0.636.
 
 \begin{table}[!t]
 \centering
@@ -281,7 +292,7 @@ Family & Technique & MRR & MAP & P@10 & R-prec. & @1 \\
 \label{fig:overview}
 \end{figure*}
 
-Fig.~\ref{fig:firstrank} shows that most techniques already place a relevant pose first for most queries, so MRR differences are small; fusion mainly helps the harder queries.
+Fig.~\ref{fig:firstrank} shows the rank of the first relevant pose for four techniques. Most techniques in Table~\ref{tab:ranked} already place a relevant pose first for most queries.
 
 \begin{figure}[!t]
 \centering
@@ -292,7 +303,7 @@ Fig.~\ref{fig:firstrank} shows that most techniques already place a relevant pos
 
 \subsection{Set retrieval}
 
-With leave-one-query-out cut-offs (Table~\ref{tab:class}), RRF has the highest precision (0.622) and F1 (0.552) but the lowest recall (0.579), while BM25 and Extended Boolean have the highest recall. Weighted fusion beats LSI on MAP but not on F1, because its weight and cut-off varied widely between folds (weight 0.3--0.9), whereas the RRF cut-off barely moved. On this small collection the rank-based combination generalises better, the opposite of what Bruch \emph{et al.}\ found with more training data~\cite{bruch2024fusion}.
+With leave-one-query-out cut-offs (Table~\ref{tab:class}), RRF has the highest precision (0.622) and F1 (0.552) but the lowest recall (0.579), while BM25 and Extended Boolean have the highest recall. Weighted fusion beats LSI on MAP but not on F1. Its weight and cut-off varied widely between folds (weight 0.3--0.9), whereas the RRF cut-off barely moved.
 
 \begin{table}[!t]
 \centering
@@ -316,7 +327,7 @@ RRF (LSI+EB) & \textbf{0.622} & 0.579 & \textbf{0.552} \\
 
 \subsection{Significance and unseen queries}
 
-Table~\ref{tab:tests} lists the main paired tests. After Holm adjustment, RRF (LSI+EB) remains significantly better than BM25F on AP (mean $+0.074$, adjusted $p=0.036$), improving 26 queries and worsening 9 (Fig.~\ref{fig:apdiff}). Its advantages over LSI and over Extended Boolean are significant only before adjustment. No MRR difference survives adjustment, mainly because 22--27 queries are tied.
+Table~\ref{tab:tests} lists the main paired tests. After Holm adjustment, RRF (LSI+EB) remains significantly better than BM25F on AP (mean $+0.074$, adjusted $p=0.036$), improving 26 queries and worsening 9 (Fig.~\ref{fig:apdiff}). Its advantages over LSI and over Extended Boolean are significant only before adjustment. No MRR difference survives adjustment; 22--27 queries are tied in these comparisons.
 
 \begin{table}[!t]
 \centering
@@ -344,7 +355,7 @@ Dense vs.\ LSI & AP & $-0.152$ & \textbf{0.001} & 5/30/0 \\
 \label{fig:apdiff}
 \end{figure*}
 
-Over 1{,}000 random 20/15 query splits, RRF (LSI+EB) had a mean test MAP of 0.642 against 0.589 for LSI and a mean test MRR of 0.851 against 0.775. It had the higher test MAP in 99.8\% of splits and the higher MRR in 90.2\% (Fig.~\ref{fig:splits}), so the gain does not come from tuning on the test queries.
+Over 1{,}000 random 20/15 query splits, RRF (LSI+EB) had a mean test MAP of 0.642 against 0.589 for LSI and a mean test MRR of 0.851 against 0.775. It had the higher test MAP in 99.8\% of splits and the higher MRR in 90.2\% (Fig.~\ref{fig:splits}).
 
 \begin{figure*}[!t]
 \centering
@@ -355,10 +366,19 @@ Over 1{,}000 random 20/15 query splits, RRF (LSI+EB) had a mean test MAP of 0.64
 
 \subsection{Role of the Boolean query}
 
-In the evaluation, Extended Boolean receives a hand-written Boolean form, but a learner types free text. When Extended Boolean is given the free text instead, it joins all words with AND and returns too few poses (recall 0.237, MAP 0.196), and RRF with it reaches only MAP 0.602, the same as LSI alone ($p=0.69$). The gain therefore comes from the second, structured view of the need. RRF (Dense+LSI) improves MRR without any structured input because its two partners read the same free text in different ways.
+In the evaluation, Extended Boolean receives a hand-written Boolean form, but a learner types free text. When Extended Boolean is given the free text instead, it joins all words with AND and returns too few poses (recall 0.237, MAP 0.196), and RRF with it reaches only MAP 0.602, the same as LSI alone ($p=0.69$). RRF (Dense+LSI) needs no structured input and still has the highest MRR.
 
 %% ===========================================================================
 \section{Discussion}
+\label{sec:discussion}
+
+\subsection{Main finding}
+
+The main finding is that fusing techniques from different families gave a higher MAP than any single technique. The evidence is strongest against BM25F. The lead over LSI, the best single technique on MAP, is not significant after correction, so the results suggest an advantage over it but do not establish one. The gain also held on queries not used for tuning, so it is unlikely to come from fitting $k$ to the test queries.
+
+A likely reason is that the partners bring different evidence. With Extended Boolean, the gain depends on the structured form of the query, since it disappears with free text. Dense retrieval and LSI both read the same free text, but they represent it differently. Among the single techniques, the low scores of BIM are consistent with its ignoring term frequency, and the low MAP of the dense model agrees with the weak out-of-domain results on BEIR~\cite{thakur2021beir}.
+
+RRF also gave better results than weighted fusion here, whereas Bruch \emph{et al.}~\cite{bruch2024fusion} found that a tuned convex combination beats RRF. The difference may come from the amount of tuning data: 34 queries per fold were too few to give a stable weight, and RRF as used here has no weight to tune.
 
 \subsection{Where fusion helped and where it did not}
 
@@ -401,6 +421,7 @@ The main limitation is that all pose text, labels, queries and rules were genera
 
 %% ===========================================================================
 \section{Conclusion}
+\label{sec:conclusion}
 
 We compared thirteen retrieval techniques for pose-guide retrieval in a real-time AI yoga instructor on a new 107-pose knowledge base. The answer to the research question is a qualified yes: reciprocal rank fusion ranked relevant guides higher than any single technique, although on this small query set only its MAP gain over BM25F remains significant after correction. RRF over LSI and Extended Boolean gave the best MAP and was the only technique to beat BM25F significantly, and RRF over a dense retriever and LSI put a relevant guide first for 89\% of queries. The gain from the Boolean partner, however, depends on a structured form of the query. The main limitation is the LLM-generated relevance judgments. The next test is a contraindication-aware scoring rule, in which a match in a pose's contraindications lowers its score, evaluated with expert judgments from a yoga professional. The data and code are available at \url{https://github.com/Ahmad-17R/FitSync}.
 
